@@ -1,0 +1,207 @@
+.public-nav {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 2rem;
+  background: var(--agm-surface-glass);
+  border: 1px solid var(--agm-border);
+  box-shadow: var(--agm-shadow-soft);
+  color: var(--agm-text);
+  position: relative;
+  backdrop-filter: blur(18px);
+}
+
+.brand-link {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  background-color: var(--agm-surface);
+  border: 1px solid var(--agm-border-strong);
+  padding: 0.5rem 1.2rem;
+  border-radius: 1rem;
+  color: var(--agm-text);
+}
+
+.brand-link:hover,
+.brand-link:focus {
+  color: var(--agm-text);
+}
+
+.brand-link .brand-mark,
+.brand-link strong,
+.brand-link small {
+  color: var(--agm-text);
+}
+/* Mantiene "AGM" y su subtítulo apilados correctamente */
+.brand-text {
+  display: flex;
+  flex-direction: column; 
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+/* Ocultar el texto en móviles para dejar solo la "A" */
+@media (max-width: 768px) {
+  .brand-text {
+    display: none;
+  }
+}
+
+
+/* 2. Color de texto blanco para el botón Acceder */
+.btn.primary {
+  color: #ffffff !important; 
+  
+  /* Mantén el color blanco también en los estados de hover o focus */
+  &:hover, &:focus {
+    color: #ffffff;
+  }
+}
+/* Ocultar el texto en móviles para dejar solo la "A" */
+@media (max-width: 768px) {
+  .brand-text {
+    display: none;
+  }
+}
+
+/* Botón Hamburguesa (Oculto por defecto) */
+.burger-button {
+  display: none; 
+  flex-direction: column;
+  justify-content: space-around;
+  width: 30px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  z-index: 10;
+
+  .burger-line {
+    width: 100%;
+    height: 3px;
+    background-color: #333; /* Color de las rayas de la hamburguesa */
+    border-radius: 10px;
+    transition: all 0.3s linear;
+  }
+}
+
+/* Comportamiento de los enlaces */
+.nav-links {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+
+  a {
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--agm-text);
+  }
+
+  @media (max-width: 768px) {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--agm-surface);
+    padding: 1.5rem;
+    border-radius: 1rem;
+    border: 1px solid var(--agm-border);
+    box-shadow: var(--agm-shadow-soft);
+    margin-top: 0.5rem;
+    z-index: 9;
+
+    &.active {
+      display: flex;
+    }
+
+    a {
+      width: 100%;
+      text-align: center;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+  }
+}
+
+/* Mostrar la hamburguesa solo en móvil */
+@media (max-width: 768px) {
+  .burger-button {
+    display: flex;
+  }
+}
+
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(340px, 0.78fr);
+  gap: 48px;
+  align-items: center;
+  min-height: calc(100vh - 74px);
+  padding-top: 48px;
+}
+
+.hero-actions {
+  margin-top: 28px;
+}
+
+.service-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.tech-card {
+  min-height: 92px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.hero-preview-copy {
+  margin: 1rem 0 1.4rem;
+  color: var(--agm-text);
+  line-height: 1.6;
+}
+
+.public-section > .section-heading {
+  margin-bottom: 1.6rem;
+}
+
+.public-section > .section-heading + .section-copy {
+  margin-bottom: 1.8rem;
+}
+
+.about-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  border-top: 1px solid var(--agm-border);
+}
+
+.about-strip h2 {
+  max-width: 820px;
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  line-height: 1.12;
+}
+
+@media (max-width: 920px) {
+  .landing-hero,
+  .about-strip {
+    grid-template-columns: 1fr;
+  }
+}

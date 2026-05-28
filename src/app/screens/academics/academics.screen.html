@@ -1,0 +1,285 @@
+<agm-page-header
+  eyebrow="Consola de Operaciones"
+  title="Gestión de Catálogos y Matrículas"
+  description="Administra el directorio institucional, estructura de materias y listas de inscritos.">
+
+  <div class="header-actions">
+    <div class="period-selector-wrapper">
+      <label>Periodo de Trabajo:</label>
+      <select class="period-select" [ngModel]="selectedPeriodId()" (ngModelChange)="onPeriodChange($event)">
+        <option [ngValue]="null" disabled>Cargando periodos...</option>
+        @for (period of periods(); track period.id) {
+          <option [ngValue]="period.id">{{ period.nombre }}</option>
+        }
+      </select>
+      @if (selectedPeriodStatus()) {
+        <span class="status-badge" [class.success]="selectedPeriodStatus() === 'Vigente'">
+          {{ selectedPeriodStatus() }}
+        </span>
+      }
+    </div>
+
+    @if (lastUpdated()) {
+      <span class="last-updated">Actualizado: {{ lastUpdated() | date:'shortTime' }}</span>
+    }
+    <button class="btn ghost outline" type="button" (click)="fetchEntities()">Sincronizar</button>
+  </div>
+</agm-page-header>
+
+@if (isAdmin()) {
+  <div class="import-guide-banner">
+    <div class="guide-header">
+      <strong>Protocolo de Importación y Carga Inicial</strong>
+      <span>Sigue estrictamente este orden para evitar errores de integridad en la base de datos:</span>
+    </div>
+    <div class="guide-steps">
+      <div class="step"><span>1</span> Selecciona el <strong>Periodo de Trabajo</strong>.</div>
+      <div class="step"><span>2</span> Importa la nómina en <strong>Directorio Docente</strong>.</div>
+      <div class="step"><span>3</span> En <strong>Catálogo de Materias</strong> puedes visualizar la oferta.</div>
+      <div class="step"><span>4</span> En <strong>Inscripciones y Grupos</strong>, selecciona una materia e importa alumnos.</div>
+    </div>
+  </div>
+}
+
+@if (error()) {
+  <agm-error-state [message]="error() ?? 'Ocurrió un error inesperado'" (retry)="fetchEntities()" />
+}
+
+@if (loading()) {
+  <agm-loading-skeleton [rows]="6" />
+} @else {
+  <div class="console-wrapper">
+
+    @if (isAdmin()) {
+      <nav class="console-tabs" aria-label="Secciones de administración">
+        <button [class.active]="tab() === 'teachers'" (click)="tab.set('teachers')">Directorio Docente</button>
+        <button [class.active]="tab() === 'subjects'" (click)="tab.set('subjects')">Catálogo de Materias</button>
+        <button [class.active]="tab() === 'students'" (click)="tab.set('students')">Inscripciones y Grupos</button>
+      </nav>
+    }
+
+    <div class="console-content">
+
+      @if (tab() === 'teachers') {
+        <section class="admin-grid">
+          <div class="import-panel">
+            <agm-file-upload-card
+              title="Paso 2: Importar Nómina"
+              hint="Sube el archivo PDF oficial."
+              accept=".pdf"
+              [loading]="importingTeachers()"
+              (upload)="importTeachers($event)" />
+          </div>
+
+          <div class="table-panel">
+            <div class="table-container">
+              <table class="agm-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nombre Completo</th>
+                    <th>Correo Institucional</th>
+                    <th>Extensión</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (teacher of paginatedTeachers(); track teacher.id) {
+                    <tr>
+                      <td><strong>{{ teacher.id }}</strong></td>
+                      <td>{{ teacher.nombre }}</td>
+                      <td>{{ teacher.email }}</td>
+                      <td>{{ teacher.extension || 'N/D' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="4" class="empty-cell">No hay docentes registrados.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (teachers().length > 0) {
+              <div class="pagination-controls symmetrical">
+                <div class="page-size-selector">
+                  <label>Mostrar:</label>
+                  <select class="size-select" [ngModel]="teachersPageSize()" (ngModelChange)="teachersPageSize.set($event); teachersPage.set(1)">
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+                    <option [ngValue]="30">30</option>
+                    <option [ngValue]="50">50</option>
+                  </select>
+                  <span class="muted-text">Total: {{ teachers().length }}</span>
+                </div>
+                <div class="page-buttons">
+                  <button class="btn ghost small" [disabled]="teachersPage() === 1" (click)="changePage('teachers', -1)">Anterior</button>
+                  <span>Página {{ teachersPage() }} de {{ totalTeachersPages() }}</span>
+                  <button class="btn ghost small" [disabled]="teachersPage() === totalTeachersPages()" (click)="changePage('teachers', 1)">Siguiente</button>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (tab() === 'subjects') {
+        <section class="admin-grid subjects-admin-layout">
+
+          <div class="subjects-wrapper">
+
+            @if (subjects().length > 0) {
+              <div class="toolbar-top symmetrical">
+                <div class="page-size-selector">
+                  <label>Mostrar:</label>
+                  <select class="size-select" [ngModel]="subjectsPageSize()" (ngModelChange)="subjectsPageSize.set($event); subjectsPage.set(1)">
+                    <option [ngValue]="12">12</option>
+                    <option [ngValue]="24">24</option>
+                    <option [ngValue]="36">36</option>
+                    <option [ngValue]="48">48</option>
+                  </select>
+                  <span class="muted-text">Total: {{ subjects().length }} materias</span>
+                </div>
+                <div class="page-buttons">
+                  <button class="btn ghost small" [disabled]="subjectsPage() === 1" (click)="changePage('subjects', -1)">Anterior</button>
+                  <span>Página {{ subjectsPage() }} de {{ totalSubjectsPages() }}</span>
+                  <button class="btn ghost small" [disabled]="subjectsPage() === totalSubjectsPages()" (click)="changePage('subjects', 1)">Siguiente</button>
+                </div>
+              </div>
+            }
+
+            <div class="subjects-grid">
+              @for (subject of paginatedSubjects(); track subject.id) {
+                <article class="subject-card">
+                  <div class="card-header">
+                    <strong>NRC: {{ subject.nrc }}</strong>
+                    <span class="status-badge" [class]="subject.estado === 'abierta' ? 'success' : 'neutral'">{{ subject.estado }}</span>
+                  </div>
+                  <h2>{{ subject.nombre }}</h2>
+                  <p>{{ subject.docente_nombre || 'Sin docente asignado' }}</p>
+
+                  <div class="card-footer">
+                    <div class="course-meta">
+                      <small>{{ subject.clave }} | Sec. {{ subject.seccion }}</small>
+                    </div>
+                    <div class="period-info">
+                      <small class="period-label" [class.historic]="selectedPeriodStatus() === 'Histórico'">
+                        Periodo: <strong>{{ $any(subject).periodo_nombre || selectedPeriodId() || 'Sin asignar' }}</strong>
+                      </small>
+                      <span class="status-badge small-badge" [class.success]="selectedPeriodStatus() === 'Vigente'" [class.neutral]="selectedPeriodStatus() === 'Histórico'">
+                        {{ selectedPeriodStatus() }}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              } @empty {
+                <agm-empty-state title="Sin materias registradas" message="Importa un periodo académico desde el módulo Periodos para comenzar a gestionar." />
+              }
+            </div>
+
+          </div>
+        </section>
+      }
+
+      @if (tab() === 'students') {
+        <section class="master-detail-layout">
+
+          <aside class="sidebar-list">
+            <div class="sidebar-header">
+              <h4>Grupos Disponibles</h4>
+            </div>
+
+            <div class="sidebar-content">
+              @for (subject of paginatedSubjects(); track subject.id) {
+                <div class="sidebar-item"
+                     [class.active]="selectedSubjectId() === subject.id"
+                     (click)="selectSubject(subject.id)">
+                  <strong>{{ subject.nombre }}</strong>
+                  <span>NRC: {{ subject.nrc }}</span>
+                </div>
+              } @empty {
+                <p class="muted-text">No hay materias disponibles.</p>
+              }
+            </div>
+
+            @if (subjects().length > subjectsPageSize()) {
+              <div class="sidebar-pagination">
+                <button class="btn ghost small" [disabled]="subjectsPage() === 1" (click)="changePage('subjects', -1)">Anterior</button>
+                <span>{{ subjectsPage() }} / {{ totalSubjectsPages() }}</span>
+                <button class="btn ghost small" [disabled]="subjectsPage() === totalSubjectsPages()" (click)="changePage('subjects', 1)">Siguiente</button>
+              </div>
+            }
+          </aside>
+
+          <main class="detail-panel">
+            @if (selectedSubjectId()) {
+              <div class="detail-header">
+                <div class="header-info">
+                  <h2>{{ selectedSubject()?.nombre }}</h2>
+                  <p>
+                    <span class="period-label-inline">Periodo: {{ $any(selectedSubject()).periodo_nombre || 'Activo' }}</span>
+                    &bull; {{ students().length }} alumnos inscritos.
+                  </p>
+                </div>
+                @if (isAdmin()) {
+                  <agm-file-upload-card
+                    compact="true"
+                    title="Paso 4: Cargar Lista"
+                    hint="PDF/XLSX"
+                    accept=".pdf,.xlsx,.csv"
+                    [loading]="importingStudents()"
+                    (upload)="importStudents($event)" />
+                }
+              </div>
+
+              <div class="table-container">
+                <table class="agm-table">
+                  <thead>
+                    <tr>
+                      <th>Matrícula</th>
+                      <th>Nombre del Alumno</th>
+                      <th>Correo Institucional</th>
+                      @if (isAdmin()) { <th>Operaciones</th> }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (student of students(); track student.id) {
+                      <tr [class.highlight-warning]="student.status === 'baja_solicitada' || $any(student).estado === 'baja_solicitada'">
+                        <td><strong>{{ student.matricula }}</strong></td>
+                        <td>{{ student.nombre }}</td>
+                        <td>{{ student.email }}</td>
+                        @if (isAdmin()) {
+                          <td>
+                            <button
+                              class="btn small"
+                              [class.danger]="student.status === 'baja_solicitada' || $any(student).estado === 'baja_solicitada'"
+                              [class.outline]="student.activo === false"
+                              [class.btn-neutral]="!(student.status === 'baja_solicitada' || $any(student).estado === 'baja_solicitada')"
+                              [disabled]="student.activo === false"
+                              (click)="reviewWithdrawal(student)">
+                              {{ student.activo === false ? 'Baja procesada' : (student.status === 'baja_solicitada' || $any(student).estado === 'baja_solicitada') ? 'Aprobar Baja' : 'Regular' }}
+                            </button>
+                          </td>
+                        }
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="4" class="empty-cell">No hay alumnos inscritos.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <agm-empty-state title="Selecciona un grupo" message="Elige una materia del panel izquierdo para visualizar la lista de alumnos." />
+            }
+          </main>
+        </section>
+      }
+    </div>
+  </div>
+
+  <agm-confirmation-modal
+    [open]="studentToWithdraw() !== null"
+    title="Confirmar Solicitud de Baja"
+    [message]="'El/la alumno/a ' + (studentToWithdraw()?.nombre || '') + ' ha solicitado su baja académica. ¿Deseas aprobar y procesar esta baja?'"
+    confirmLabel="Aprobar Baja"
+    confirmTone="danger"
+    (confirm)="confirmWithdrawal()"
+    (cancel)="studentToWithdraw.set(null)" />
+}
